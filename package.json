@@ -1,0 +1,57 @@
+{
+  "name": "@zakkster/lite-command",
+  "version": "1.0.0",
+  "description": "Zero-GC, SoA-backed Command Pattern for continuous UI mutations. Ring-buffered undo/redo with payload merging for slider/drag streams.",
+  "type": "module",
+  "main": "CommandStack.js",
+  "module": "CommandStack.js",
+  "types": "CommandStack.d.ts",
+  "exports": {
+    ".": {
+      "types": "CommandStack.d.ts",
+      "import": "CommandStack.js",
+      "default": "CommandStack.js"
+    }
+  },
+  "files": [
+    "CommandStack.js",
+    "CommandStack.d.ts",
+    "README.md",
+    "llms.txt",
+    "LICENSE.txt"
+  ],
+  "scripts": {
+    "test": "vitest run"
+  },
+  "keywords": [
+    "command-pattern",
+    "undo",
+    "redo",
+    "history",
+    "zero-gc",
+    "soa",
+    "structure-of-arrays",
+    "ring-buffer",
+    "lite",
+    "no-allocation",
+    "performance"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "devDependencies": {
+    "vitest": "^4.0.18"
+  },
+  "license": "MIT",
+  "author": "Zahary Shinikchiev <shinikchiev@yahoo.com>",
+  "homepage": "https://github.com/PeshoVurtoleta/lite-command#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PeshoVurtoleta/lite-command.git"
+  },
+  "bugs": {
+    "url": "https://github.com/PeshoVurtoleta/lite-command/issues",
+    "email": "shinikchiev@yahoo.com"
+  },
+  "sideEffects": false
+}

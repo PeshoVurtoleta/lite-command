@@ -1,0 +1,58 @@
+# @zakkster/lite-command
+
+> Zero-GC, SoA-backed Command Pattern for continuous UI mutations. Replaces per-event Command-object allocation with indexed stores into pre-allocated typed arrays.
+
+## Summary
+
+`@zakkster/lite-command` is a zero-dependency ESM micro-library that implements undo/redo for high-frequency UI events (slider drags, mouse moves, color picker scrubs) without per-event object allocation. The Gang-of-Four Command Pattern allocates one object per event, which works for clicks but breaks under continuous input. This library uses a Structure-of-Arrays layout: command IDs in a `Uint32Array`, payloads in a `Float32Array`, and a ring head — so a "drag" becomes N indexed stores into pre-allocated typed arrays.
+
+## Core API
+
+```js
+import { CommandStack } from '@zakkster/lite-command';
+
+const stack = new CommandStack(50, 4); // 50 slots × 4 floats per command
+const CMD_MOVE = 1;
+
+stack.register(CMD_MOVE, (isUndo, oldX, oldY, newX, newY) => {
+  shape.x = isUndo ? oldX : newX;
+  shape.y = isUndo ? oldY : newY;
+});
+
+// Drag start
+stack.push(CMD_MOVE, shape.x, shape.y, shape.x, shape.y);
+
+// During drag (high-frequency)
+onPointerMove(p => stack.pushMerged(CMD_MOVE, 0, 0, p.x, p.y));
+
+stack.undo();   // dispatches with isUndo = true, payload from slot
+stack.redo();   // dispatches with isUndo = false
+```
+
+## Concepts
+
+- **`push(cmdId, p0..p7)`**: appends a command, clears the redo stack, drops oldest on overflow. Zero allocation; hot-path safe.
+- **`pushMerged(cmdId, p0..p7)`**: if the most recent command shares cmdId AND there is no pending redo, OVERWRITES the "new" half of its payload (slots `stride/2 .. stride-1`) in place. Otherwise falls through to `push`. This is the compression trick that collapses 100k pointer events into a single undoable command.
+- **Payload convention**: first half of stride = "old" values (preserved on merge); second half = "new" values (overwritten on merge). Stride must be even when using `pushMerged`.
+- **Ring overflow**: silent drop of oldest. Matches typical UI "limited undo history" expectations.
+- **Handler signature**: `(isUndo, p0, p1, p2, p3, p4, p5, p6, p7)`. Always 8 payload args; handlers ignore unused tail slots.
+- **Unknown cmdIds are skipped silently on dispatch** — lets you load historical command snapshots and degrade gracefully.
+- **A fresh push truncates the redo branch** — standard undo-stack semantics.
+
+## Constraints
+
+- ESM only.
+- `stride` must be 1..8.
+- `stride` must be even when using `pushMerged`.
+- Payload values are stored as float32; integer ids up to 2^24 are exact, larger lose precision.
+- Not thread-safe.
+
+## Performance
+
+- `push`, `pushMerged`, `undo`, `redo`, `clear` all allocate zero objects.
+- A 100k-pointer-event drag produces a single committed undo slot.
+- No iteration over commands — only the slot at `head` (or `head-1`) is touched per call.
+
+## License
+
+MIT
